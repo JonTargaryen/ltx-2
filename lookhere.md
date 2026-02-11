@@ -1,6 +1,42 @@
 # LTX-2 Setup & Optimization Plan — Claude Sonnet 4.5 Taking Over
 
-**Status: Ready to execute | GPU: RTX 5090 (32.6 GB VRAM) | Environment: Windows 11, Python 3.12**
+**Status: ✅ ALL FIXES APPLIED - READY TO RUN | GPU: RTX 5090 (32.6 GB VRAM) | Environment: Windows 11, Python 3.12**
+
+---
+
+## 🎯 START HERE: 3-Step Quick Start
+
+### 1️⃣ Download Models (~10 min, one-time)
+```powershell
+huggingface-cli login  # First time only
+.\download_models.ps1   # Downloads ~25 GB
+```
+
+### 2️⃣ Validate Setup (~30 sec)
+```powershell
+python validate_setup.py
+# Should show: 5/5 checks passed
+```
+
+### 3️⃣ Generate First Video (~1 min)
+```powershell
+$env:PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+python run_optimized.py --pipeline distilled --prompt "A cat on a windowsill" --num-frames 9 --height 512 --width 768
+```
+
+**Output**: `outputs/output.mp4` ✨
+
+---
+
+## 📁 NEW FILES I CREATED FOR YOU
+
+| File | Purpose | When to Use |
+|------|---------|-------------|
+| **QUICKSTART.md** | Super simple guide | Start here if you just want to generate videos ASAP |
+| **validate_setup.py** | Environment checker | Run before first generation, or when troubleshooting |
+| **download_models.ps1** | Improved model downloader | Checks if files exist, shows progress, validates login |
+| **fix_cuda_torch.ps1** | CUDA torch reinstaller | If you accidentally run `uv sync` and break CUDA |
+| **lookhere.md** (this file) | Complete reference | Full docs, troubleshooting, roadmap |
 
 ---
 
