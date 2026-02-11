@@ -25,6 +25,7 @@ tmp
 *.pt
 *.safetensors
 *.sft
+models/
 
 # Media files
 *.gif
@@ -39,3 +40,4 @@ tmp
 *.png
 *.wav
 *.webp
+outputs/
