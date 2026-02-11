@@ -1,13 +1,24 @@
 import torch
-import triton
 
-from ltx_core.loader.kernels import fused_add_round_kernel
+try:
+    import triton
+    TRITON_AVAILABLE = True
+except ImportError:
+    triton = None
+    TRITON_AVAILABLE = False
+
 from ltx_core.loader.primitives import LoraStateDictWithStrength, StateDict
+
+if TRITON_AVAILABLE:
+    from ltx_core.loader.kernels import fused_add_round_kernel
 
 BLOCK_SIZE = 1024
 
 
 def fused_add_round_launch(target_weight: torch.Tensor, original_weight: torch.Tensor, seed: int) -> torch.Tensor:
+    if not TRITON_AVAILABLE:
+        raise RuntimeError("Triton is not available. This function requires triton for CUDA operations on Windows, consider using Linux or CPU-only operations.")
+    
     if original_weight.dtype == torch.float8_e4m3fn:
         exponent_bits, mantissa_bits, exponent_bias = 4, 3, 7
     elif original_weight.dtype == torch.float8_e5m2:
@@ -36,8 +47,17 @@ def fused_add_round_launch(target_weight: torch.Tensor, original_weight: torch.T
 
 
 def calculate_weight_float8_(target_weights: torch.Tensor, original_weights: torch.Tensor) -> torch.Tensor:
-    result = fused_add_round_launch(target_weights, original_weights, seed=0).to(target_weights.dtype)
-    target_weights.copy_(result, non_blocking=True)
+    """Add FP8 weights with stochastic rounding (requires Triton on Linux) or fallback to deterministic rounding."""
+    if TRITON_AVAILABLE:
+        # Use Triton kernel for stochastic rounding (Linux only)
+        result = fused_add_round_launch(target_weights, original_weights, seed=0).to(target_weights.dtype)
+        target_weights.copy_(result, non_blocking=True)
+    else:
+        # Windows/CPU fallback: upcast to bf16, add, then downcast to FP8 (deterministic rounding)
+        # This is slightly less accurate than stochastic rounding but functional
+        upcast = original_weights.to(dtype=torch.bfloat16)
+        upcast.add_(target_weights)
+        target_weights.copy_(upcast.to(dtype=original_weights.dtype), non_blocking=True)
     return target_weights
 
 
